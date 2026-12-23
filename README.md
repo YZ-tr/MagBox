@@ -1,5 +1,11 @@
 # MagBox 2.2 多文件盒版
 
+[![下载最新版 MagBox.exe（Windows x64）](docs/download.svg)](https://github.com/YZ-tr/MagBox/releases/latest/download/MagBox.exe)
+
+下载后双击运行，无需安装。建议使用 Windows 11 x64。升级前请先从托盘退出旧版。
+
+[便携版 ZIP（含使用说明）](https://github.com/YZ-tr/MagBox/releases/download/v2.2.0/MagBox-2.2-x64.zip) · [更新记录与校验值](https://github.com/YZ-tr/MagBox/releases/latest)
+
 Windows x64 单文件桌面工具。右键空白处新建或重命名文件盒，每个盒子可选常显名称。直接跨盒拖动移动引用，按住 Ctrl 拖动复制引用。
 
 ![两个带名称的文件盒](docs/boxes.png)

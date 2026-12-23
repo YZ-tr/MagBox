@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="232" height="40" viewBox="0 0 232 40" role="img" aria-label="下载最新版 MagBox，Windows x64">
+  <rect width="232" height="40" rx="8" fill="#176f63"/>
+  <path d="M22 11v12m-5-5 5 5 5-5m-13 6v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <g fill="white" font-family="Segoe UI,Microsoft YaHei,sans-serif" font-size="14">
+    <text x="41" y="25" font-weight="600">下载最新版</text>
+    <path d="M123 11v18" stroke="white" stroke-opacity=".4"/>
+    <text x="136" y="25" font-size="13">Windows x64</text>
+  </g>
+</svg>
