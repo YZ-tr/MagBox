@@ -1,0 +1,35 @@
+#include <windows.h>
+1 ICON "MagBox.ico"
+1 RT_MANIFEST "MagBox.manifest"
+1 VERSIONINFO
+FILEVERSION 2,2,0,0
+PRODUCTVERSION 2,2,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "040904B0"
+  BEGIN
+   VALUE "ProductName", "MagBox"
+   VALUE "FileDescription", "MagBox"
+   VALUE "FileVersion", "2.2.0"
+   VALUE "ProductVersion", "2.2.0"
+   VALUE "OriginalFilename", "MagBox.exe"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x409, 1200
+ END
+END
+
+101 DIALOGEX 0, 0, 220, 112
+STYLE DS_SETFONT | WS_POPUP | WS_CLIPCHILDREN | WS_THICKFRAME
+FONT 10, "Microsoft YaHei UI", 400, 0, 134
+BEGIN
+ CONTROL "", 1001, "Edit", ES_AUTOHSCROLL | WS_TABSTOP, 12, 25, 196, 18
+ CONTROL "在文件盒上显示名称", 1002, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 12, 50, 196, 14
+ PUSHBUTTON "取消", IDCANCEL, 95, 82, 53, 18
+ DEFPUSHBUTTON "保存", IDOK, 155, 82, 53, 18
+END
