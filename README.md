@@ -1,10 +1,10 @@
-# MagBox 2.2 多文件盒版
+# MagBox 2.3 多文件盒版
 
 [![下载最新版 MagBox.exe（Windows x64）](docs/download.svg)](https://github.com/YZ-tr/MagBox/releases/latest/download/MagBox.exe)
 
 下载后双击运行，无需安装。建议使用 Windows 11 x64。升级前请先从托盘退出旧版。
 
-[便携版 ZIP（含使用说明）](https://github.com/YZ-tr/MagBox/releases/download/v2.2.0/MagBox-2.2-x64.zip) · [更新记录与校验值](https://github.com/YZ-tr/MagBox/releases/latest)
+[便携版 ZIP（含使用说明）](https://github.com/YZ-tr/MagBox/releases/download/v2.3.0/MagBox-2.3-x64.zip) · [更新记录与校验值](https://github.com/YZ-tr/MagBox/releases/latest)
 
 Windows x64 单文件桌面工具。右键空白处新建或重命名文件盒，每个盒子可选常显名称。直接跨盒拖动移动引用，按住 Ctrl 拖动复制引用。
 
@@ -26,7 +26,7 @@ Windows x64 单文件桌面工具。右键空白处新建或重命名文件盒�
 
 ## 切换版本
 
-先退出旧版，再运行 MagBox.exe。2.1 与 2.2 共用 boxes.json。若缺少有效的多盒配置，2.2 将从 %LOCALAPPDATA%\MagBox\settings.json 读取原有文件盒，保存到并列的 boxes.json。旧的 settings.json 不会被覆盖。两个版本共享实例锁。若更换了 EXE 所在目录，请重新开启自启动。
+先退出旧版，再运行 MagBox.exe。2.1、2.2 与 2.3 共用 boxes.json。若缺少有效的多盒配置，2.3 将从 %LOCALAPPDATA%\MagBox\settings.json 读取原有文件盒，保存到并列的 boxes.json。旧的 settings.json 不会被覆盖。两个版本共享实例锁。若更换了 EXE 所在目录，请重新开启自启动。
 
 ## 构建
 
@@ -36,7 +36,7 @@ Windows x64 单文件桌面工具。右键空白处新建或重命名文件盒�
 .\build.ps1 -Test
 ~~~
 
-输出位于 dist\MagBox-2.2-x64\MagBox.exe。构建使用 C++20、静态 CRT 和 Windows 系统库。无需 .NET、NuGet、外部控件库或浏览器运行时。原生测试读取 Windows 自带的 img0.jpg。
+输出位于 dist\MagBox-2.3-x64\MagBox.exe。构建使用 C++20、静态 CRT 和 Windows 系统库。无需 .NET、NuGet、外部控件库或浏览器运行时。原生测试读取 Windows 自带的 img0.jpg。
 
 ## 源码
 

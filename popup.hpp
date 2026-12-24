@@ -19,9 +19,18 @@ class Popup {
     static constexpr float inset=7,row=32;
     int hot=-1,pressed=-1,result=0;
     bool done=false,keyboard=false;
+    uint64 opened=0;
+    float direction=1;
     POINT keyCursor{};
     void draw(){
         if(!c.begin(px((width+2*pad)*dpi),px((height+2*pad)*dpi),dpi,pad)){finish();return;}
+        float animPhase=motion::phase(tick(),opened,165);
+        if(animPhase<1){
+            float shift=direction*px(5*dpi*(1-motion::pop(animPhase,1.85f)))/dpi;
+            c.rt->SetTransform(D2D1::Matrix3x2F::Translation(pad,pad+shift));
+        }else if(opened){
+            KillTimer(win,Frame);opened=0;
+        }
         for(int i=10;i>0;--i){
             float d=float(i);
             c.fill({-d,2-d,width+d,height+2+d},13+d,0x000000,(11-i)*.003f);
@@ -54,7 +63,8 @@ class Popup {
             float len=max(16.f,view*view/total),y=inset+(view-len)*scroll/(total-view);
             c.fill({width-5,y,width-2,y+len},1.5f,t.muted,.5f);
         }
-        if(!c.end()||!c.present(win))finish();
+        BYTE opacity=BYTE(255-94*(1-min(1.f,animPhase*2.4f)));
+        if(!c.end()||!c.present(win,opacity))finish();
     }
     int hit(float x,float y)const{
         if(x<inset||x>=width-inset||y<inset||y>=height-inset)return -1;
@@ -85,6 +95,8 @@ class Popup {
     LRESULT message(UINT m,WPARAM w,LPARAM l){
         float x=GET_X_LPARAM(l)/dpi-pad,y=GET_Y_LPARAM(l)/dpi-pad;
         switch(m){
+        case WM_TIMER:if(w==Frame)draw();return 0;
+        case WM_SETTINGCHANGE:if(!animationEnabled()){KillTimer(win,Frame);opened=0;draw();}break;
         case WM_KILLFOCUS:case WM_CANCELMODE:case WM_CAPTURECHANGED:
         case WM_CLOSE:case WM_DISPLAYCHANGE:case WM_DESTROY:case WM_MBUTTONDOWN:
             finish();return 0;
@@ -99,6 +111,7 @@ class Popup {
             if(hot!=i){hot=i;draw();}
             return 0;}
         case WM_RBUTTONDOWN:case WM_LBUTTONDOWN:
+            if(opened){KillTimer(win,Frame);opened=0;}
             keyboard=false;
             if(x<0||x>=width||y<0||y>=height)finish();
             else{hot=pressed=hit(x,y);draw();}
@@ -156,6 +169,8 @@ public:
         if(!win)return 0;
         SetWindowLongPtrW(win,GWLP_USERDATA,LONG_PTR(this));
         try{
+            direction=pt.y>y+h/2?1.f:-1.f;
+            if(animationEnabled()&&SetTimer(win,Frame,15,nullptr))opened=tick();
             draw();
             if(done){DestroyWindow(win);return 0;}
             ShowWindow(win,SW_SHOW);

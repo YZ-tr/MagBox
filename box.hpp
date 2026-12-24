@@ -1,6 +1,7 @@
 #pragma once
 #include "state.hpp"
 #include "drawing.hpp"
+#include "motion.hpp"
 
 enum Timer:UINT_PTR { Frame=1,Save,Scroll,DesktopDelay,Screen,Bar,Tip };
 struct Asset {
@@ -9,20 +10,19 @@ struct Asset {
     uint64 serial=0,stamp=0,checked=0;
     UINT originalW=0,originalH=0,edge=0;
     bool missing=false,photo=false,pending=false;
-    float zoom=1;
+    motion::Spring zoom;
     uint64 arrived=0;
+    bool ripple=false;
     Pt from{},to{};
     uint64 moving=0;
     bool placed=false;
     Pt position(uint64 now)const {
-        if(!moving || now>=moving+195)return to;
-        float t=1-(now-moving)/195.f;
-        return {to.x+(from.x-to.x)*t*t*t,to.y+(from.y-to.y)*t*t*t};
+        return moving?motion::slide(from,to,motion::phase(now,moving,motion::shiftMs)):to;
     }
 };
 struct Preview {
     int index=-1;
-    uint64 serial=0;
+    uint64 serial=0,opened=0;
     ComPtr<ID2D1Bitmap> bitmap;
     float zoom=1;
     Pt offset{};
@@ -126,8 +126,9 @@ struct App:std::enable_shared_from_this<App> {
     void layout(bool motion=false,bool refresh=false);
     void receive();
     void paint();
-    void paintPreview();
-    void paintItem(Asset& a,Pt c,int index,float opacity,float zoom);
+    void paintPreview(float phase);
+    void paintItem(Asset& a,Pt c,int index,float opacity,float zoom,float lift=0);
+    void land(Asset& a,uint64 start,bool ripple);
     void previewImage(int i);
     void closePreview();
     void constrainPan();

@@ -2,8 +2,8 @@
 1 ICON "MagBox.ico"
 1 RT_MANIFEST "MagBox.manifest"
 1 VERSIONINFO
-FILEVERSION 2,2,0,0
-PRODUCTVERSION 2,2,0,0
+FILEVERSION 2,3,0,0
+PRODUCTVERSION 2,3,0,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
@@ -13,8 +13,8 @@ BEGIN
   BEGIN
    VALUE "ProductName", "MagBox"
    VALUE "FileDescription", "MagBox"
-   VALUE "FileVersion", "2.2.0"
-   VALUE "ProductVersion", "2.2.0"
+   VALUE "FileVersion", "2.3.0"
+   VALUE "ProductVersion", "2.3.0"
    VALUE "OriginalFilename", "MagBox.exe"
   END
  END

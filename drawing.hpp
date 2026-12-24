@@ -112,10 +112,10 @@ struct Canvas {
     bool end(){
         if(FAILED(rt->EndDraw())){brush.Reset();rt.Reset();return false;}return true;
     }
-    bool present(HWND window){
+    bool present(HWND window,BYTE opacity=255){
         RECT r{};GetWindowRect(window,&r);
         POINT p{r.left,r.top},zero{};SIZE sz{w,h};
-        BLENDFUNCTION blend{AC_SRC_OVER,0,255,AC_SRC_ALPHA};
+        BLENDFUNCTION blend{AC_SRC_OVER,0,opacity,AC_SRC_ALPHA};
         return UpdateLayeredWindow(window,nullptr,&p,&sz,dc,&zero,0,&blend,ULW_ALPHA);
     }
     ID2D1Brush* color(UINT rgb,float alpha=1){

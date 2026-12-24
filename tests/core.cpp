@@ -8,6 +8,25 @@ int main(){
     OleInitialize(nullptr);winrt::init_apartment(winrt::apartment_type::single_threaded);
     int result=0;
     try{
+        motion::Spring spring;
+        bool active=false;float peak=1;
+        for(int frame=0;frame<24;frame++){
+            active=spring.step(1.043f,16,true);
+            peak=max(peak,spring.value);
+        }
+        check(!active&&spring.value==1.043f&&peak>1.043f&&peak<=1.05f,"hover overshoots gently and rests");
+        motion::Spring coarse,fine;
+        coarse.step(.96f,64,true);
+        for(int i=0;i<8;++i)fine.step(.96f,8,true);
+        check(fabsf(coarse.value-fine.value)<.00001f,"spring independent of frame rate");
+        for(int i=0;i<100;++i)fine.step(i%2?.96f:1.043f,13,true);
+        check(fine.value>.94f&&fine.value<1.07f,"rapidly reversed spring stays bounded");
+        check(!fine.step(1,16,false)&&fine.value==1&&fine.velocity==0,"disabled motion snaps to target");
+        check(motion::phase(90,100,200)==0&&motion::phase(200,100,200)==.5f&&
+              motion::phase(300,100,200)==1&&motion::phase(5,0,200)==1,"delayed and completed animations");
+        auto slide=motion::slide({0,0},{1000,0},.6f);
+        check(slide.x>1000&&slide.x<=1003.001f,"long rearrangement overshoot capped");
+        check(motion::pop(0,2.65f)==0&&motion::pop(.5f,2.65f)>1&&motion::pop(1,2.65f)==1,"landing and preview endpoints");
         Store store(L".build\\core-"+std::to_wstring(tick()));
         State s;
         s.paths=s.unique({L"C:\\a\\demo.png",L"C:\\a\\.\\DEMO.PNG",L"invalid",L"D:\\学习\\笔记.txt",L"C:\\a\\"});

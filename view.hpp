@@ -66,8 +66,15 @@ inline void App::receive(){
             if(result.unchanged)continue;
             a.stamp=pic.stamp;a.missing=pic.missing;
             if(!pic.missing || !a.bitmap){
+                bool first=!a.bitmap;
                 a.bitmap=draw.bitmap(pic);a.photo=pic.photo;
                 a.originalW=pic.originalW;a.originalH=pic.originalH;
+                if(first&&a.arrived&&a.bitmap){
+                    // Start the landing when pixels are ready, but don't
+                    // replay a drop after a slow network or cloud fetch.
+                    if(animate&&a.checked<a.arrived+650){a.arrived=max(a.checked,a.arrived);frame();}
+                    else a.arrived=0;
+                }
             }
             if(a.missing && valid(preview.index) && s.paths[preview.index]==job.path)closePreview();
         }
@@ -77,11 +84,14 @@ inline void App::receive(){
 inline void App::previewImage(int i){
     if(!expandable(i))return;
     cancelTip();preview={};preview.index=i;preview.serial=++desktop->serial;
+    if(animate)preview.opened=tick();
     desktop->media.post(hwnd,{s.paths[i],UINT(clamp(px(max(s.w,s.h)*dpi*2.4f),720,1800)),preview.serial,true});
-    redraw();
+    frame();
 }
 inline void App::closePreview(){
+    int previous=preview.index;
     preview={};pan=false;hover=-1;layout(false,true);
+    if(auto a=asset(previous);a&&a->photo&&!a->missing)land(*a,tick(),false);
 }
 inline void App::constrainPan(){
     auto a=asset(preview.index);if(!a)return;
@@ -89,27 +99,39 @@ inline void App::constrainPan(){
     float x=max(0.f,r.right-(s.w-28)/2),y=max(0.f,r.bottom-(s.h-76)/2);
     preview.offset.x=clamp(preview.offset.x,-x,x);preview.offset.y=clamp(preview.offset.y,-y,y);
 }
-inline void App::paintPreview(){
+inline void App::paintPreview(float phase){
     auto a=asset(preview.index);if(!a)return;
     UINT ink=dark?0xF5F6F7:0x202427;
+    float chrome=min(1.f,phase*2);
     auto close=closeButton();
-    draw.text(filename(s.paths[preview.index]),{17,9,s.w-42,38},ink,12,1,-1);
-    if(contains(close,mouse))draw.fill(close,15,ink,.09f);
+    draw.text(filename(s.paths[preview.index]),{17,9,s.w-42,38},ink,12,chrome,-1);
+    if(contains(close,mouse))draw.fill(close,15,ink,.09f*chrome);
     float x=s.w-24,y=24;
-    draw.line({x-4,y-4},{x+4,y+4},ink,.85f,1.35f);draw.line({x+4,y-4},{x-4,y+4},ink,.85f,1.35f);
+    draw.line({x-4,y-4},{x+4,y+4},ink,.85f*chrome,1.35f);draw.line({x+4,y-4},{x-4,y+4},ink,.85f*chrome,1.35f);
     auto bm=preview.bitmap?preview.bitmap.Get():a->bitmap.Get();
     if(bm){
         auto dest=fit({s.w/2+preview.offset.x,s.h/2+4+preview.offset.y},s.w-28,s.h-76,
             float(a->originalW),float(a->originalH),preview.zoom);
-        draw.rt->PushAxisAlignedClip({14,42,s.w-14,s.h-34},D2D1_ANTIALIAS_MODE_ALIASED);
+        Rect clip{14,42,s.w-14,s.h-34};
+        if(phase<1){
+            auto center=a->to;center.y-=s.names?10.f:0;
+            auto thumb=fit(center,min(Grid(s).step-13,s.size+18.f),s.size+5.f,
+                float(a->originalW),float(a->originalH));
+            float t=motion::pop(phase,.90f);
+            auto mix=[t](float start,float end){return start+(end-start)*t;};
+            dest={mix(thumb.left,dest.left),mix(thumb.top,dest.top),
+                  mix(thumb.right,dest.right),mix(thumb.bottom,dest.bottom)};
+            clip={6,6,s.w-6,s.h-6};
+        }
+        draw.rt->PushAxisAlignedClip(clip,D2D1_ANTIALIAS_MODE_ALIASED);
         draw.image(bm,dest,1,preview.zoom==1?5.f:0.f);
         draw.rt->PopAxisAlignedClip();
     }
     auto dims=std::to_wstring(a->originalW)+L" × "+std::to_wstring(a->originalH);
     if(preview.zoom>1.01f)dims+=L"   ·   "+std::to_wstring(px(preview.zoom*100))+L"%";
-    draw.text(dims,{10,s.h-33,s.w-10,s.h-6},ink,11,.72f);
+    draw.text(dims,{10,s.h-33,s.w-10,s.h-6},ink,11,.72f*chrome);
 }
-inline void App::paintItem(Asset& a,Pt c,int index,float opacity,float zoom){
+inline void App::paintItem(Asset& a,Pt c,int index,float opacity,float zoom,float lift){
     Grid g(s);
     float size=float(s.size);
     Pt center{c.x,c.y-(s.names?10.f:0.f)};
@@ -119,7 +141,7 @@ inline void App::paintItem(Asset& a,Pt c,int index,float opacity,float zoom){
         auto bm=a.bitmap.Get();auto sz=bm->GetSize();
         float width=a.photo?min(g.step-13,size+18):size;
         float height=a.photo?size+5:size;
-        Rect dest=fit(center,width,height,sz.width,sz.height,zoom);
+        Rect dest=fit({center.x,center.y-lift},width,height,sz.width,sz.height,zoom);
         draw.image(bm,dest,alpha,a.photo?4.4f:0);
         if(a.photo)draw.border(dest,4.4f,ink,.105f*alpha,.7f);
     }
@@ -132,7 +154,7 @@ inline void App::paintItem(Asset& a,Pt c,int index,float opacity,float zoom){
         float top=center.y+size/2+3;
         draw.text(titleOf(s.paths[index]),{c.x-g.step/2+3,top,c.x+g.step/2-3,top+19},ink,12,alpha);
     }
-    if(index>=0 && index==hover && a.photo && !a.missing && !receiving && !activeDrag){
+    if(index>=0 && index==hover && a.photo && !a.missing && !receiving && !activeDrag && preview.index<0){
         auto r=expandButton(index);
         float x=r.left+9,y=r.top+9;
         draw.fill(r,10,0x16191c,contains(r,mouse)?.94f:.76f);
@@ -142,11 +164,16 @@ inline void App::paintItem(Asset& a,Pt c,int index,float opacity,float zoom){
         draw.line({x,y-2},{x,y+2},0xffffff,1,1);
     }
 }
+inline void App::land(Asset& a,uint64 start,bool ripple){
+    if(!animate)return;
+    a.arrived=start;a.ripple=ripple;
+    frame();
+}
 inline void App::paint(){
     RECT r{};GetClientRect(hwnd,&r);
     if(!draw.begin(r.right,r.bottom,dpi,pad))return;
     uint64 now=tick();
-    float dt=lastFrame?clamp(float(now-lastFrame),1.f,45.f):16.f;
+    float dt=lastFrame?float(now-lastFrame):16.f;
     lastFrame=now;
     bool more=false;
     auto ease=[&](float& value,float target,float time){
@@ -161,44 +188,75 @@ inline void App::paint(){
     }
     draw.fill({0,0,s.w,s.h},22,dark?0x222428:0xf5f7f9,1-s.transparency*.01f+hot*.08f);
     draw.border({.5f,.5f,s.w-.5f,s.h-.5f},21.5f,ink,(dark?.17f:.12f)+.19f*hot);
-    if(s.showName&&!valid(preview.index)){
-        draw.text(s.name,{19,8,s.w-19,32},ink,13,.83f,-1);
+    bool previewing=valid(preview.index);
+    float phase=previewing&&animate?motion::phase(now,preview.opened,motion::previewMs):1.f;
+    float gridAlpha=previewing?max(0.f,1-phase*2.6f):1.f;
+    if(s.showName&&gridAlpha>0){
+        draw.text(s.name,{19,8,s.w-19,32},ink,13,.83f*gridAlpha,-1);
     }
-    if(valid(preview.index))paintPreview();
-    else if(!count()&&!receiving){
+    if(!count()&&!receiving){
         draw.line({s.w/2-11,s.h/2},{s.w/2+11,s.h/2},ink,.41f,1.45f);
         draw.line({s.w/2,s.h/2-11},{s.w/2,s.h/2+11},ink,.41f,1.45f);
-    }else{
+    }
+    if(gridAlpha>0){
         Grid g(s);
         draw.rt->PushAxisAlignedClip({14,g.top,s.w-14,s.h-16},D2D1_ANTIALIAS_MODE_ALIASED);
+        auto accent=Palette{dark}.accent;
+        float radius=min({g.row*.5f-3,g.step*.5f-4,s.size*.5f+9});
+        if(receiving&&gap>=0){
+            auto p=g.center(gap,scroll);
+            Rect slot{p.x-radius,p.y-radius,p.x+radius,p.y+radius};
+            draw.fill(slot,12,accent,.075f*hot);
+            draw.border(slot,12,accent,.37f*hot);
+        }
         for(auto& entry:assets){
             auto a=&entry.second;
             int i=a->index;
-            if(!a->placed||!valid(i))continue;
+            if(!a->placed||!valid(i)||i==preview.index)continue;
             auto center=a->position(now);
-            if(now<a->moving+195 && a->moving)more=true;
+            if(a->moving&&now<a->moving+motion::shiftMs)more=true;
+            else a->moving=0;
             if(center.y+g.row/2<g.top || center.y-g.row/2>s.h-16)continue;
-            float target=i==pressed?.96f:(hover==i && !receiving?1.045f:1.f);
-            ease(a->zoom,target,95);
-            float zoom=a->zoom,alpha=i==drag?(desktop->copying?.82f:.26f):1.f;
-            if(animate&&a->arrived && now-a->arrived<185){
-                float t=(now-a->arrived)/185.f;
-                zoom*=1-.09f*(1-t)+.045f*sinf(3.14159f*t);
-                alpha*=min(1.f,t*2);more=true;
+            float target=i==pressed?.96f:(hover==i&&!receiving&&!previewing?1.043f:1.f);
+            if(a->zoom.step(target,dt,animate))more=true;
+            float zoom=clamp(a->zoom.value,.956f,1.05f);
+            float lift=animate?(zoom-1)*38.f:0.f;
+            float alpha=gridAlpha*(i==drag?(desktop->copying?.82f:.26f):1.f);
+            if(animate&&a->arrived&&a->bitmap){
+                float t=motion::phase(now,a->arrived,motion::landMs);
+                float wave=motion::phase(now,a->arrived,motion::rippleMs);
+                if(t<1){
+                    float spring=motion::pop(t,2.65f);
+                    zoom*=1-.23f*(1-spring);
+                    lift+=8*(1-spring);
+                    alpha*=min(1.f,t*4);more=true;
+                }
+                if(a->ripple&&wave<1){
+                    float r=radius*(.64f+.46f*motion::pop(wave,0));
+                    Rect ring{center.x-r,center.y-r,center.x+r,center.y+r};
+                    float fade=(1-wave)*(1-wave)*alpha;
+                    draw.fill(ring,r*.44f,accent,.14f*fade);
+                    draw.border(ring,r*.44f,accent,.65f*fade,1.45f);
+                    more=true;
+                }else if(t==1)a->arrived=0;
             }
-            paintItem(*a,center,i,alpha,zoom);
+            paintItem(*a,center,i,alpha,zoom,lift);
         }
         if(removed && now-removed<150 && animate){
             float t=(now-removed)/150.f;
-            paintItem(leaving,leaving.to,-1,1-t,1-.09f*t);more=true;
+            paintItem(leaving,leaving.to,-1,(1-t)*gridAlpha,1-.23f*t*t,-5*t*t);more=true;
         }else leaving={};
         draw.rt->PopAxisAlignedClip();
         float limit=g.limit(total());
         if(limit>0 && barAlpha>0){
             float height=max(18.f,g.view*g.view/(g.view+limit));
             float y=g.top+(g.view-height)*scroll/limit;
-            draw.fill({s.w-8,y,s.w-5,y+height},1.5f,ink,.47f*barAlpha);
+            draw.fill({s.w-8,y,s.w-5,y+height},1.5f,ink,.47f*barAlpha*gridAlpha);
         }
+    }
+    if(previewing){
+        paintPreview(phase);
+        if(phase<1)more=true;
     }
     if(draw.end())draw.present(hwnd);
     else {assets.clear();preview={};draw.init();layout();}
@@ -216,7 +274,14 @@ inline void App::add(vector<wstring> paths,int where){
     Grid g(s);float y=(where/g.cols)*g.row;
     if(y<scroll)scroll=y;else if(y+g.row>scroll+g.view)scroll=y+g.row-g.view;
     preview={};hover=-1;layout(true);
-    for(auto& p:unique){auto it=assets.find(p);if(it!=assets.end())it->second.arrived=tick();}
+    uint64 now=tick();int order=0;
+    for(auto& p:unique){
+        auto it=assets.find(p);
+        if(it!=assets.end()){
+            land(it->second,now+min(order,4)*24,order==0);
+            ++order;
+        }
+    }
     changed();
 }
 inline void App::remove(int i){

@@ -33,7 +33,7 @@ sealed partial class Smoke:Form {
     static readonly string root=Path.GetFullPath(".build/run-"+Guid.NewGuid().ToString("N"));
     static readonly string config=Path.Combine(root,"MagBox","settings.json");
     static readonly string multi=Path.Combine(root,"MagBox","boxes.json");
-    static readonly string exe=Path.GetFullPath("dist/MagBox-2.2-x64/MagBox.exe");
+    static readonly string exe=Path.GetFullPath("dist/MagBox-2.3-x64/MagBox.exe");
     static readonly string picture=@"C:\Windows\Web\Wallpaper\ThemeC\img28.jpg";
     static readonly string sample=Path.Combine(root,"样例.txt");
     static readonly string folder=Path.Combine(root,"MagBox-"+Guid.NewGuid().ToString("N"));

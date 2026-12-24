@@ -106,6 +106,7 @@ inline HRESULT DropTarget::Drop(IDataObject*,DWORD keys,POINTL pt,DWORD* effect)
     if(*effect && at>=0){
         if(app->valid(app->drag)){
             app->s.move(app->drag,at);app->drag=at;app->changed();
+            if(auto a=app->asset(at))app->land(*a,tick(),true);
         }else{
             auto source=desktop->source;
             // Only commit a move after a new reference was actually inserted.
@@ -201,6 +202,8 @@ inline void App::button(bool push,POINT client){
             return;
         }
         if(valid(i)&&hit(mouse)==i){
+            // Very short taps may arrive between two paints.
+            if(animate)if(auto a=asset(i);a&&a->zoom.value>.979f)a->zoom={.979f,0};
             if(action)previewImage(i);else open(i);
         }
     }

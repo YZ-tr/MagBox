@@ -101,6 +101,7 @@ inline LRESULT App::message(UINT msg,WPARAM wp,LPARAM lp){
     case WM_MOUSEWHEEL:{
         float steps=GET_WHEEL_DELTA_WPARAM(wp)/float(WHEEL_DELTA);
         if(valid(preview.index)){
+            preview.opened=0;
             float prev=preview.zoom;preview.zoom=clamp(prev*powf(1.22f,steps),1.f,5.f);
             Pt p=screen(client);
             float t=preview.zoom/prev;
